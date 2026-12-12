@@ -30,6 +30,7 @@ const formMessage = document.querySelector("#form-message");
 const formHeading = document.querySelector("#form-heading");
 const cancelEditButton = document.querySelector("#cancel-edit");
 const weeklyGrid = document.querySelector("#weekly-grid");
+const weeklyCard = weeklyGrid.closest(".weekly-card");
 const weeklyHeading = document.querySelector("#weekly-heading");
 
 const today = startOfDay(new Date());
@@ -595,11 +596,22 @@ document.querySelector("#create-event").addEventListener("click", () => openItem
 document.querySelector("#close-event-dialog").addEventListener("click", closeEventDialog);
 cancelEditButton.addEventListener("click", closeEventDialog);
 document.querySelector("#close-detail-dialog").addEventListener("click", () => detailDialog.close());
+
+function alignSettingsDrawer() {
+  const { top, height } = weeklyCard.getBoundingClientRect();
+  settingsDialog.style.setProperty("--settings-top", `${top + window.scrollY}px`);
+  settingsDialog.style.setProperty("--settings-height", `${height}px`);
+}
+
+const settingsSizeObserver = new ResizeObserver(alignSettingsDrawer);
 document.querySelector("#open-settings").addEventListener("click", () => {
   renderCategoryFields();
+  alignSettingsDrawer();
   settingsDialog.showModal();
+  settingsSizeObserver.observe(weeklyCard);
 });
 document.querySelector("#close-settings").addEventListener("click", () => settingsDialog.close());
+settingsDialog.addEventListener("close", () => settingsSizeObserver.disconnect());
 newCategoryForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const labelInput = newCategoryForm.elements.label;

@@ -35,7 +35,7 @@ button, a { color: inherit; }
 .app-shell {
   width: min(1520px, calc(100% - 64px));
   margin: 0 auto;
-  padding: 42px 0 16px;
+  padding: 58px 0 16px;
 }
 
 h1, h2, p { margin-top: 0; }
@@ -496,10 +496,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 .category-row input[type="color"] { height: 42px; padding: 4px; cursor: pointer; }
 
 .settings-drawer {
-  position: fixed;
-  inset: 22px max(12px, calc((100% - 1520px) / 2 - 12px)) 22px auto;
+  position: absolute;
+  inset: var(--settings-top) max(12px, calc((100% - 1520px) / 2 - 12px)) auto auto;
   width: min(340px, calc(100% - 24px));
-  height: calc(100% - 44px);
+  height: var(--settings-height);
   max-width: none;
   max-height: none;
   margin: 0;
@@ -538,7 +538,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 }
 
 @media (max-width: 690px) {
-  .settings-drawer { inset-block: 12px; height: calc(100% - 24px); }
+  .settings-drawer { position: fixed; inset-block: 12px; height: calc(100% - 24px); }
   .app-shell { width: calc(100% - 22px); padding-top: 20px; }
   .week-navigation, .week-actions { gap: 4px; }
   .week-navigation .icon-button { width: 28px; }
