@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="일정과 관련 링크를 한곳에서 관리하는 월간 일정 웹앱" />
+    <meta name="description" content="주간 시간표에서 일정과 관련 링크를 관리하는 이어달력" />
     <title>이어달력</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23385a43'/%3E%3Cpath d='M18 26h28v22H18z' fill='%23fffefa'/%3E%3Cpath d='M18 31h28M25 18v12M39 18v12' stroke='%23fffefa' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='27' cy='39' r='3' fill='%23df775f'/%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232859cd'/%3E%3Cpath d='M18 26h28v22H18z' fill='%23fffefa'/%3E%3Cpath d='M18 31h28M25 18v12M39 18v12' stroke='%23fffefa' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='27' cy='39' r='3' fill='%232859cd'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="style.css" />
     <script src="calendar-data.js" defer></script>
     <script src="script.js" defer></script>
@@ -13,30 +13,37 @@
   <body>
     <main class="app-shell">
       <header class="app-header">
-        <div>
-          <h1>이어달력</h1>
-        </div>
+        <h1><span class="brand-mark" aria-hidden="true"></span>이어달력</h1>
         <div class="header-actions">
-          <button class="widget-link" id="manage-categories" type="button">카테고리 관리</button>
           <a class="widget-link" href="widget.html">주간 위젯</a>
-          <button class="primary-button header-create" id="create-event" type="button">+ 일정 생성</button>
-          <div class="month-controls" aria-label="월 이동">
-            <button class="icon-button" id="prev-month" type="button" aria-label="이전 달">←</button>
-            <h2 id="current-month" aria-live="polite"></h2>
-            <button class="icon-button" id="next-month" type="button" aria-label="다음 달">→</button>
-          </div>
+          <button class="primary-button header-create" id="create-event" type="button">
+            <img src="assets/plus.svg" alt="" />일정 생성
+          </button>
         </div>
       </header>
 
-      <section class="workspace" aria-label="월간 일정 관리">
-        <section class="calendar-card card" aria-labelledby="current-month">
-          <div class="weekday-row" aria-hidden="true">
-            <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
-          </div>
-          <div id="calendar-grid" class="calendar-grid" role="grid" aria-label="월간 달력"></div>
-        </section>
-
-        <aside class="side-panel">
+      <div class="workspace">
+        <aside class="sidebar" aria-label="날짜 및 카테고리">
+          <section class="calendar-card" aria-labelledby="current-month">
+            <h2 id="current-month" aria-live="polite"></h2>
+            <div class="month-controls" aria-label="월 이동">
+              <button class="icon-button" id="prev-month" type="button" aria-label="이전 달"><img src="assets/chevron-left.svg" alt="" /></button>
+              <select id="month-select" aria-label="월"></select>
+              <select id="year-select" aria-label="연도"></select>
+              <button class="icon-button" id="next-month" type="button" aria-label="다음 달"><img src="assets/chevron-right.svg" alt="" /></button>
+            </div>
+            <div class="weekday-row" aria-hidden="true">
+              <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+            </div>
+            <div id="calendar-grid" class="calendar-grid" role="group" aria-label="월간 달력"></div>
+          </section>
+          <section class="category-card" aria-labelledby="categories-heading">
+            <div class="sidebar-heading">
+              <h2 id="categories-heading">카테고리</h2>
+              <button class="manage-button" id="manage-categories" type="button">관리</button>
+            </div>
+            <ul id="category-list" class="category-list"></ul>
+          </section>
           <section class="card day-card" aria-labelledby="selected-date-heading">
             <div class="section-heading">
               <div>
@@ -47,9 +54,24 @@
             </div>
             <div id="day-events" class="event-list" aria-live="polite"></div>
           </section>
-
         </aside>
-      </section>
+        <section class="weekly-card" aria-labelledby="weekly-heading">
+          <div class="week-toolbar">
+            <div class="week-title">
+              <h2 id="weekly-heading" aria-live="polite">주간 일정</h2>
+              <p id="week-range" class="week-range"></p>
+            </div>
+            <div class="week-controls" aria-label="주 이동">
+              <button class="icon-button" id="prev-week" type="button" aria-label="이전 주"><img src="assets/chevron-left.svg" alt="" /></button>
+              <button class="today-button" id="go-today" type="button">오늘</button>
+              <button class="icon-button" id="next-week" type="button" aria-label="다음 주"><img src="assets/chevron-right.svg" alt="" /></button>
+            </div>
+          </div>
+          <div class="week-scroll" tabindex="0" role="region" aria-label="주간 시간표">
+            <div id="weekly-grid" class="weekly-grid"></div>
+          </div>
+        </section>
+      </div>
 
       <dialog id="event-dialog" class="form-dialog" aria-labelledby="form-heading">
           <section class="card form-card">
@@ -118,16 +140,6 @@
           </form>
         </section>
       </dialog>
-
-      <section class="card weekly-card" aria-labelledby="weekly-heading">
-        <div class="section-heading weekly-heading-row">
-          <div>
-            <h2 id="weekly-heading">이번 주 일정</h2>
-          </div>
-          <p id="week-range" class="week-range"></p>
-        </div>
-        <div id="weekly-grid" class="weekly-grid"></div>
-      </section>
 
       <footer>일정은 이 브라우저에만 저장됩니다.</footer>
     </main>

@@ -2,10 +2,10 @@ const CalendarData = (() => {
   const STORAGE_KEY = "connected-calendar-events-v1";
   const CATEGORY_KEY = "connected-calendar-categories-v1";
   const defaultCategories = {
-    assignment: { label: "과제", color: "#df775f" },
-    appointment: { label: "약속", color: "#4d83a8" },
-    personal: { label: "개인", color: "#8067aa" },
-    other: { label: "기타", color: "#a9853b" },
+    assignment: { label: "과제", color: "#3968db" },
+    appointment: { label: "약속", color: "#1783a7" },
+    personal: { label: "개인", color: "#745bc3" },
+    other: { label: "기타", color: "#5c779c" },
   };
 
   function dateKey(date) {
