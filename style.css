@@ -491,7 +491,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 .form-card { padding: 20px; background: var(--surface); }
 .dialog-close { border: 0; background: transparent; font-size: 1.6rem; line-height: 1; cursor: pointer; }
 .category-fields { display: grid; gap: 12px; }
-.category-row { display: grid; grid-template-columns: 1fr 96px; gap: 12px; align-items: end; }
+.category-row { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 8px; align-items: end; }
 .category-row label { display: grid; gap: 6px; font-size: .78rem; font-weight: 750; }
 .category-row input[type="color"] { height: 42px; padding: 4px; cursor: pointer; }
 
@@ -524,7 +524,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 }
 .settings-section summary { padding: 11px 0; font-size: .88rem; font-weight: 700; cursor: pointer; }
 .settings-section form { padding-bottom: 12px; }
-.settings-section .category-row { grid-template-columns: minmax(0, 1fr) 66px; gap: 8px; }
 .settings-section .primary-button { min-height: 38px; font-size: .8rem; }
 .settings-section button:disabled { opacity: .6; cursor: default; }
 .settings-hint, .settings-link, .settings-message { margin: 0; color: var(--muted); font-size: .76rem; line-height: 1.55; }

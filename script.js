@@ -82,7 +82,7 @@ function renderCategoryFields() {
     color.dataset.categoryColor = key;
     label.append(name);
     colorLabel.append(color);
-    row.append(label, colorLabel);
+    row.append(colorLabel, label);
     categoryFields.append(row);
   });
   categoryMessage.textContent = "";
