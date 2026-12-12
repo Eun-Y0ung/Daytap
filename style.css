@@ -495,6 +495,42 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 .category-row label { display: grid; gap: 6px; font-size: .78rem; font-weight: 750; }
 .category-row input[type="color"] { height: 42px; padding: 4px; cursor: pointer; }
 
+.settings-drawer {
+  position: fixed;
+  inset: 22px max(12px, calc((100% - 1520px) / 2 - 12px)) 22px auto;
+  width: min(340px, calc(100% - 24px));
+  height: calc(100% - 44px);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 20px 16px;
+  border: 1px solid var(--sidebar-line);
+  border-radius: 18px;
+  color: var(--ink);
+  background: var(--sidebar-panel);
+  box-shadow: -8px 0 26px #382c3024;
+  overflow-y: auto;
+}
+.settings-drawer::backdrop { background: #382c3020; }
+.settings-heading { margin: 0 0 18px; }
+.settings-heading h2 { font-size: 1.5rem; }
+.settings-heading .icon-button img { transform: scale(.72); }
+.settings-section {
+  margin-bottom: 8px;
+  padding: 0 11px;
+  border: 1px solid var(--sidebar-line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.settings-section summary { padding: 11px 0; font-size: .88rem; font-weight: 700; cursor: pointer; }
+.settings-section form { padding-bottom: 12px; }
+.settings-section .category-row { grid-template-columns: minmax(0, 1fr) 66px; gap: 8px; }
+.settings-section .primary-button { min-height: 38px; font-size: .8rem; }
+.settings-section button:disabled { opacity: .6; cursor: default; }
+.settings-hint, .settings-link, .settings-message { margin: 0; color: var(--muted); font-size: .76rem; line-height: 1.55; }
+.settings-link { color: var(--accent); text-underline-offset: 2px; }
+.settings-message:empty, #disconnect-google[hidden] { display: none; }
+
 @media (max-width: 900px) {
   .app-shell { width: calc(100% - 32px); }
   .workspace { grid-template-columns: 244px minmax(0, 1fr); }
@@ -502,6 +538,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 }
 
 @media (max-width: 690px) {
+  .settings-drawer { inset-block: 12px; height: calc(100% - 24px); }
   .app-shell { width: calc(100% - 22px); padding-top: 12px; }
   .week-navigation, .week-actions { gap: 4px; }
   .week-navigation .icon-button { width: 28px; }

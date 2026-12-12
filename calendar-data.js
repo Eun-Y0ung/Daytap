@@ -51,18 +51,24 @@ const CalendarData = (() => {
     } catch (error) {
       console.warn("저장된 카테고리를 불러오지 못했습니다.", error);
     }
-    return Object.fromEntries(Object.entries(defaultCategories).map(([key, fallback]) => {
+    const categories = Object.fromEntries(Object.entries(defaultCategories).map(([key, fallback]) => {
       const entry = saved[key] || {};
       return [key, {
         label: typeof entry.label === "string" && entry.label.trim() ? entry.label.trim() : fallback.label,
         color: typeof entry.color === "string" && /^#[0-9a-fA-F]{6}$/.test(entry.color) ? entry.color : fallback.color,
       }];
     }));
+    for (const [key, entry] of Object.entries(saved)) {
+      if (!/^category-[a-z\d-]+$/.test(key) || !entry || typeof entry.label !== "string" ||
+          !entry.label.trim() || !/^#[\da-f]{6}$/i.test(entry.color)) continue;
+      categories[key] = { label: entry.label.trim(), color: entry.color };
+    }
+    return categories;
   }
 
   function normalizeEvent(event, categories) {
     if (!event || typeof event.id !== "string" || typeof event.title !== "string" ||
-        !isValidDateKey(event.date) || !categories[event.type]) return null;
+        !isValidDateKey(event.date) || typeof event.type !== "string" || !Object.hasOwn(categories, event.type)) return null;
     const rawLinks = Array.isArray(event.links) ? event.links : [event.link];
     return {
       id: event.id,

@@ -17,7 +17,10 @@ const eventDialog = document.querySelector("#event-dialog");
 const detailDialog = document.querySelector("#detail-dialog");
 const detailHeading = document.querySelector("#detail-heading");
 const detailContent = document.querySelector("#detail-content");
-const categoryDialog = document.querySelector("#category-dialog");
+const settingsDialog = document.querySelector("#settings-dialog");
+const newCategoryForm = document.querySelector("#new-category-form");
+const newCategoryMessage = document.querySelector("#new-category-message");
+const googleCategory = document.querySelector("#google-category");
 const categoryForm = document.querySelector("#category-form");
 const categoryFields = document.querySelector("#category-fields");
 const categoryMessage = document.querySelector("#category-message");
@@ -50,15 +53,11 @@ function applyCategoryStyle(element, type) {
 }
 
 function renderCategoryOptions() {
-  const selected = eventTypeInput.value;
-  eventTypeInput.replaceChildren();
-  Object.entries(typeInfo).forEach(([key, info]) => {
-    const option = document.createElement("option");
-    option.value = key;
-    option.textContent = info.label;
-    eventTypeInput.append(option);
+  [eventTypeInput, googleCategory].forEach((select) => {
+    const selected = select.value;
+    select.replaceChildren(...Object.entries(typeInfo).map(([key, info]) => new Option(info.label, key)));
+    if (Object.hasOwn(typeInfo, selected)) select.value = selected;
   });
-  if (typeInfo[selected]) eventTypeInput.value = selected;
 }
 
 function renderCategoryFields() {
@@ -86,6 +85,17 @@ function renderCategoryFields() {
     categoryFields.append(row);
   });
   categoryMessage.textContent = "";
+}
+
+function saveCategories(next) {
+  localStorage.setItem(CATEGORY_KEY, JSON.stringify(next));
+  typeInfo = next;
+  renderCategoryOptions();
+  renderAll();
+}
+
+function hasDuplicateCategoryLabels(labels) {
+  return new Set(labels.map((label) => label.toLocaleLowerCase("ko"))).size !== labels.length;
 }
 
 function saveEvents() {
@@ -386,14 +396,18 @@ function createEventItem(event) {
   return item;
 }
 
-function renderWeek() {
+function selectedWeekDates() {
   const firstDate = new Date(selectedDate);
   firstDate.setDate(firstDate.getDate() - firstDate.getDay());
-  const weekDates = Array.from({ length: 7 }, (_, index) => {
+  return Array.from({ length: 7 }, (_, index) => {
     const date = new Date(firstDate);
     date.setDate(date.getDate() + index);
     return date;
   });
+}
+
+function renderWeek() {
+  const weekDates = selectedWeekDates();
   const lastDate = weekDates[6];
   const weekNames = ["일", "월", "화", "수", "목", "금", "토"];
   const weekNumber = Math.ceil((lastDate.getDate() +
@@ -581,35 +595,68 @@ document.querySelector("#create-event").addEventListener("click", () => openItem
 document.querySelector("#close-event-dialog").addEventListener("click", closeEventDialog);
 cancelEditButton.addEventListener("click", closeEventDialog);
 document.querySelector("#close-detail-dialog").addEventListener("click", () => detailDialog.close());
-document.querySelector("#manage-categories").addEventListener("click", () => {
+document.querySelector("#open-settings").addEventListener("click", () => {
   renderCategoryFields();
-  categoryDialog.showModal();
+  settingsDialog.showModal();
 });
-document.querySelector("#close-category-dialog").addEventListener("click", () => categoryDialog.close());
-document.querySelector("#cancel-categories").addEventListener("click", () => categoryDialog.close());
+document.querySelector("#close-settings").addEventListener("click", () => settingsDialog.close());
+newCategoryForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const labelInput = newCategoryForm.elements.label;
+  const label = labelInput.value.trim();
+  if (!label || label.length > 20) {
+    newCategoryMessage.textContent = "카테고리 이름을 1~20자로 입력하세요.";
+    labelInput.focus();
+    return;
+  }
+  if (hasDuplicateCategoryLabels([...Object.values(typeInfo).map((category) => category.label), label])) {
+    newCategoryMessage.textContent = "이미 사용 중인 이름입니다.";
+    labelInput.focus();
+    return;
+  }
+  const key = `category-${window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
+  saveCategories({ ...typeInfo, [key]: { label, color: newCategoryForm.elements.color.value } });
+  renderCategoryFields();
+  newCategoryForm.reset();
+  newCategoryMessage.textContent = `‘${label}’ 카테고리를 추가했습니다.`;
+});
 categoryForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const names = [...categoryFields.querySelectorAll("input[data-category]")];
-  if (names.some((input) => !input.value.trim())) {
-    categoryMessage.textContent = "카테고리명을 입력하세요.";
+  const labels = names.map((input) => input.value.trim());
+  if (labels.some((label) => !label || label.length > 20)) {
+    categoryMessage.textContent = "카테고리 이름을 1~20자로 입력하세요.";
     return;
   }
-  if (new Set(names.map((input) => input.value.trim().toLocaleLowerCase("ko"))).size !== names.length) {
+  if (hasDuplicateCategoryLabels(labels)) {
     categoryMessage.textContent = "카테고리명은 각각 다르게 입력하세요.";
     return;
   }
-  names.forEach((input) => {
+  const next = Object.fromEntries(names.map((input, index) => {
     const key = input.dataset.category;
-    typeInfo[key] = {
-      label: input.value.trim(),
+    return [key, {
+      label: labels[index],
       color: categoryFields.querySelector(`[data-category-color="${key}"]`).value,
-    };
-  });
-  localStorage.setItem(CATEGORY_KEY, JSON.stringify(typeInfo));
-  renderCategoryOptions();
-  renderAll();
-  categoryDialog.close();
+    }];
+  }));
+  saveCategories(next);
+  categoryMessage.textContent = "변경사항을 저장했습니다.";
 });
+
+function importGoogleEvents(incoming) {
+  const ids = new Set(events.map((item) => item.id));
+  const additions = incoming.filter((item) => {
+    if (!Object.hasOwn(typeInfo, item.type) || ids.has(item.id)) return false;
+    ids.add(item.id);
+    return true;
+  });
+  if (!additions.length) return 0;
+  const next = [...events, ...additions];
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  events = next;
+  renderAll();
+  return additions.length;
+}
 
 eventForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -710,3 +757,4 @@ window.addEventListener("storage", (event) => {
 
 renderCategoryOptions();
 renderAll();
+GoogleCalendar.init({ selectedWeekDates, importGoogleEvents });
