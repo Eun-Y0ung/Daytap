@@ -31,6 +31,10 @@ const CalendarData = (() => {
     return (Date.UTC(toYear, toMonth - 1, toDay) - Date.UTC(fromYear, fromMonth - 1, fromDay)) / 86400000;
   }
 
+  function isValidTime(value) {
+    return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+  }
+
   function isAllowedUrl(value) {
     try {
       const url = new URL(value);
@@ -65,7 +69,7 @@ const CalendarData = (() => {
       title: event.title,
       date: event.date,
       endDate: isValidDateKey(event.endDate) && event.endDate >= event.date ? event.endDate : event.date,
-      time: typeof event.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(event.time) ? event.time : "",
+      time: isValidTime(event.time) ? event.time : "",
       type: event.type,
       links: rawLinks.filter((link) => typeof link === "string" && link.trim() && isAllowedUrl(link.trim()))
         .map((link) => link.trim()),
@@ -91,6 +95,6 @@ const CalendarData = (() => {
       .sort((a, b) => a.time.localeCompare(b.time) || a.title.localeCompare(b.title, "ko"));
   }
 
-  return { STORAGE_KEY, CATEGORY_KEY, dateKey, parseDateKey, isValidDateKey, dayDifference,
+  return { STORAGE_KEY, CATEGORY_KEY, dateKey, parseDateKey, isValidDateKey, isValidTime, dayDifference,
     isAllowedUrl, loadCategories, loadEvents, eventsOnDate };
 })();

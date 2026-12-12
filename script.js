@@ -1,4 +1,4 @@
-const { STORAGE_KEY, CATEGORY_KEY, dateKey, parseDateKey, isValidDateKey, dayDifference,
+const { STORAGE_KEY, CATEGORY_KEY, dateKey, parseDateKey, isValidDateKey, isValidTime, dayDifference,
   isAllowedUrl, loadCategories, loadEvents, eventsOnDate } = CalendarData;
 let typeInfo = loadCategories();
 
@@ -6,15 +6,17 @@ const calendarGrid = document.querySelector("#calendar-grid");
 const currentMonthLabel = document.querySelector("#current-month");
 const monthSelect = document.querySelector("#month-select");
 const yearSelect = document.querySelector("#year-select");
-const selectedDateHeading = document.querySelector("#selected-date-heading");
-const eventCount = document.querySelector("#event-count");
-const dayEvents = document.querySelector("#day-events");
+const tasksDate = document.querySelector("#tasks-date");
 const eventForm = document.querySelector("#event-form");
 const eventDateInput = document.querySelector("#event-date");
 const eventEndDateInput = document.querySelector("#event-end-date");
 const eventTimeInput = document.querySelector("#event-time");
+const eventTimeField = document.querySelector("#event-time-field");
 const eventTypeInput = document.querySelector("#event-type");
 const eventDialog = document.querySelector("#event-dialog");
+const detailDialog = document.querySelector("#detail-dialog");
+const detailHeading = document.querySelector("#detail-heading");
+const detailContent = document.querySelector("#detail-content");
 const categoryDialog = document.querySelector("#category-dialog");
 const categoryForm = document.querySelector("#category-form");
 const categoryFields = document.querySelector("#category-fields");
@@ -100,21 +102,63 @@ function getEventsForDate(date, includeCompleted = true) {
   return eventsOnDate(events, date, includeCompleted);
 }
 
+function itemKind(item) {
+  return item.time ? "일정" : "할 일";
+}
+
 function renderAll() {
   renderCalendar();
-  renderCategoryList();
-  renderSelectedDay();
+  renderTasks();
   renderWeek();
 }
 
-function renderCategoryList() {
+function renderTasks() {
+  tasksDate.textContent = formatFullDate(selectedDate);
   categoryList.replaceChildren();
+  const tasks = getEventsForDate(selectedDate).filter((item) => !item.time);
+
   Object.entries(typeInfo).forEach(([key, info]) => {
-    const row = document.createElement("li");
-    applyCategoryStyle(row, key);
-    row.textContent = info.label;
-    categoryList.append(row);
+    const category = document.createElement("li");
+    category.className = "task-category";
+    applyCategoryStyle(category, key);
+    const header = document.createElement("div");
+    header.className = "task-category-header";
+    const name = document.createElement("h3");
+    name.textContent = info.label;
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "add-task";
+    add.textContent = "+";
+    add.setAttribute("aria-label", `${info.label} 카테고리에 할 일 추가`);
+    add.setAttribute("aria-haspopup", "dialog");
+    add.addEventListener("click", () => openItemForm({ task: true, category: key }));
+    header.append(name, add);
+    category.append(header);
+
+    const list = document.createElement("ul");
+    list.className = "task-list";
+    tasks.filter((task) => task.type === key).forEach((task) => list.append(createTaskRow(task)));
+    if (list.childElementCount) category.append(list);
+    categoryList.append(category);
   });
+}
+
+function createTaskRow(task) {
+  const row = document.createElement("li");
+  const check = document.createElement("input");
+  check.type = "checkbox";
+  check.className = "task-check";
+  check.checked = task.completed;
+  check.setAttribute("aria-label", `${task.title} 완료`);
+  check.addEventListener("change", () => setCompletion(task, check.checked));
+  const title = document.createElement("button");
+  title.type = "button";
+  title.className = "task-title";
+  title.textContent = task.title;
+  title.setAttribute("aria-haspopup", "dialog");
+  title.addEventListener("click", () => showItemDetails(task.id));
+  row.append(check, title);
+  return row;
 }
 
 function renderCalendar() {
@@ -152,7 +196,8 @@ function renderCalendar() {
     dayButton.append(number);
 
     const cellEvents = getEventsForDate(cellDate, false);
-    dayButton.setAttribute("aria-label", `${formatFullDate(cellDate)}, 일정 ${cellEvents.length}개`);
+    const scheduledCount = cellEvents.filter((item) => item.time).length;
+    dayButton.setAttribute("aria-label", `${formatFullDate(cellDate)}, 할 일 ${cellEvents.length - scheduledCount}개, 일정 ${scheduledCount}개`);
     if (cellEvents.length) {
       const chips = document.createElement("span");
       chips.className = "event-chips";
@@ -162,8 +207,7 @@ function renderCalendar() {
         applyCategoryStyle(chip, event.type);
         chip.draggable = true;
         chip.dataset.eventId = event.id;
-        chip.title = `“${event.title}” 일정을 다른 날짜로 이동`;
-        chip.setAttribute("aria-label", `${event.title} 일정. 다른 날짜로 끌어 이동할 수 있습니다.`);
+        chip.title = `“${event.title}” ${itemKind(event)} · 다른 날짜로 이동`;
         chip.addEventListener("dragstart", handleEventDragStart);
         chip.addEventListener("dragend", handleEventDragEnd);
         chips.append(chip);
@@ -251,33 +295,20 @@ function moveEventToDate(eventId, targetDate, sourceDate) {
 function selectDate(date) {
   selectedDate = startOfDay(date);
   viewedMonth = new Date(date.getFullYear(), date.getMonth(), 1);
-  renderCalendar();
-  renderSelectedDay();
-  renderWeek();
+  renderAll();
 }
 
-function renderSelectedDay() {
-  const selectedEvents = getEventsForDate(selectedDate);
-  selectedDateHeading.textContent = formatFullDate(selectedDate);
-  eventCount.textContent = `${selectedEvents.length}개`;
-  dayEvents.replaceChildren();
-
-  if (!selectedEvents.length) {
-    const empty = document.createElement("p");
-    empty.className = "empty-state";
-    empty.textContent = "일정 없음";
-    dayEvents.append(empty);
-    return;
-  }
-
-  selectedEvents.forEach((event) => dayEvents.append(createEventItem(event)));
+function showItemDetails(id) {
+  const item = events.find((event) => event.id === id);
+  if (!item) return;
+  detailHeading.textContent = `${itemKind(item)} 상세`;
+  detailContent.replaceChildren(createEventItem(item));
+  if (!detailDialog.open) detailDialog.showModal();
 }
 
 function createEventItem(event) {
   const item = document.createElement("article");
   item.className = "event-item";
-  item.dataset.eventId = event.id;
-  item.tabIndex = -1;
   applyCategoryStyle(item, event.type);
   if (event.completed) item.classList.add("completed");
 
@@ -293,8 +324,9 @@ function createEventItem(event) {
   titleGroup.append(title, type);
   const detail = document.createElement("span");
   detail.className = "event-detail";
-  detail.textContent = [event.date !== event.endDate ? `${event.date} ~ ${event.endDate}` : "", event.time].filter(Boolean).join(" · ");
-  if (detail.textContent) titleGroup.append(detail);
+  const dates = event.date === event.endDate ? event.date : `${event.date} ~ ${event.endDate}`;
+  detail.textContent = event.time ? `${dates} · ${event.time}` : dates;
+  titleGroup.append(detail);
   head.append(titleGroup);
   item.append(head);
 
@@ -330,19 +362,24 @@ function createEventItem(event) {
   completionIcon.src = event.completed ? "assets/complete.svg" : "assets/incomplete.svg";
   completionIcon.alt = "";
   completeButton.prepend(completionIcon);
-  completeButton.addEventListener("click", () => toggleEventComplete(event.id));
+  completeButton.addEventListener("click", () => {
+    setCompletion(event, !event.completed);
+    if (!event.time) renderTasks();
+    showItemDetails(event.id);
+    detailContent.querySelector(".complete-button").focus();
+  });
 
   const editButton = document.createElement("button");
   editButton.type = "button";
   editButton.className = "edit-button";
   editButton.textContent = "수정";
-  editButton.addEventListener("click", () => startEditingEvent(event.id));
+  editButton.addEventListener("click", () => openItemForm({ task: !event.time, item: event }));
 
   const deleteButton = document.createElement("button");
   deleteButton.type = "button";
   deleteButton.className = "delete-button";
   deleteButton.textContent = "삭제";
-  deleteButton.setAttribute("aria-label", `${event.title} 일정 삭제`);
+  deleteButton.setAttribute("aria-label", `${event.title} ${itemKind(event)} 삭제`);
   deleteButton.addEventListener("click", () => deleteEvent(event.id));
   actions.append(completeButton, editButton, deleteButton);
   item.append(actions);
@@ -363,22 +400,17 @@ function renderWeek() {
     new Date(lastDate.getFullYear(), lastDate.getMonth(), 1).getDay()) / 7);
   weeklyHeading.textContent = `${lastDate.getMonth() + 1}월 ${weekNumber}주차`;
 
-  const weekEvents = weekDates.map((date) => getEventsForDate(date, false));
-  const times = weekEvents.flat().filter((event) => event.time).map((event) => timeInMinutes(event.time));
+  const weekEvents = weekDates.map((date) => getEventsForDate(date).filter((event) => event.time));
+  const times = weekEvents.flat().map((event) => timeInMinutes(event.time));
   const firstHour = Math.min(8, Math.floor(Math.min(...times) / 60));
   const lastHour = Math.max(21, Math.ceil((Math.max(...times) + 60) / 60));
-  const showUntimed = weekEvents.some((dateEvents) => dateEvents.some((event) => !event.time));
   const hourCount = lastHour - firstHour;
   weeklyGrid.replaceChildren();
   weeklyGrid.style.setProperty("--hour-count", hourCount);
-  weeklyGrid.classList.toggle("has-untimed", showUntimed);
 
   const gutter = document.createElement("div");
   gutter.className = "time-gutter";
   gutter.setAttribute("aria-hidden", "true");
-  const untimedLabel = document.createElement("span");
-  untimedLabel.className = "untimed-label";
-  untimedLabel.textContent = "시간 미정";
   const ticks = document.createElement("div");
   ticks.className = "time-ticks";
   for (let hour = firstHour; hour < lastHour; hour += 1) {
@@ -386,7 +418,7 @@ function renderWeek() {
     if (hour < 24) tick.textContent = `${String(hour).padStart(2, '0')}:00`;
     ticks.append(tick);
   }
-  gutter.append(untimedLabel, ticks);
+  gutter.append(ticks);
   weeklyGrid.append(gutter);
 
   const columnWidths = [];
@@ -415,17 +447,11 @@ function renderWeek() {
     dateLabel.textContent = String(date.getDate()).padStart(2, "0");
     head.append(name, dateLabel);
 
-    const untimed = document.createElement("div");
-    untimed.className = "untimed-events";
     const timeline = document.createElement("div");
     timeline.className = "timeline";
     const laneEnds = [];
     weekEvents[index].forEach((event) => {
-      const card = createWeekEvent(event, date);
-      if (!event.time) {
-        untimed.append(card);
-        return;
-      }
+      const card = createWeekEvent(event);
 
       // Each start time gets a one-hour display slot. Simultaneous cards get separate lanes.
       const minutes = timeInMinutes(event.time);
@@ -439,7 +465,7 @@ function renderWeek() {
     const lanes = Math.max(1, laneEnds.length);
     timeline.style.setProperty("--lanes", lanes);
     columnWidths.push(`minmax(${100 * lanes}px, ${lanes}fr)`);
-    column.append(head, untimed, timeline);
+    column.append(head, timeline);
     weeklyGrid.append(column);
   });
   weeklyGrid.style.setProperty("--week-columns", columnWidths.join(" "));
@@ -457,24 +483,22 @@ function timeInMinutes(time) {
   return hours * 60 + minutes;
 }
 
-function createWeekEvent(event, date) {
+function createWeekEvent(event) {
   const item = document.createElement("article");
   item.className = "week-event";
+  item.classList.toggle("completed", event.completed);
   applyCategoryStyle(item, event.type);
   const title = document.createElement("button");
   title.type = "button";
   title.className = "week-event-title";
   title.textContent = event.title;
   title.title = event.title;
-  title.addEventListener("click", () => {
-    selectDate(date);
-    const detail = Array.from(dayEvents.children).find((entry) => entry.dataset.eventId === event.id);
-    detail?.focus();
-  });
+  title.setAttribute("aria-haspopup", "dialog");
+  title.addEventListener("click", () => showItemDetails(event.id));
   item.append(title);
   const detail = document.createElement("span");
   detail.className = "week-event-detail";
-  detail.textContent = event.time || typeInfo[event.type].label;
+  detail.textContent = event.completed ? `${event.time} · 완료` : event.time;
   item.append(detail);
   if (event.links.length) {
     const link = document.createElement("a");
@@ -510,65 +534,53 @@ function createLinkField(value = "") {
   eventLinks.append(row);
 }
 
-function resetForm(date = selectedDate) {
-  editingEventId = null;
+function openItemForm({ task = false, category, item } = {}) {
+  if (detailDialog.open) detailDialog.close();
+  editingEventId = item?.id ?? null;
   eventForm.reset();
   eventLinks.replaceChildren();
-  createLinkField();
-  eventDateInput.value = dateKey(date);
-  eventEndDateInput.value = "";
-  formHeading.textContent = "일정 생성";
+  const links = item?.links.length ? item.links : [""];
+  links.forEach(createLinkField);
+  eventForm.elements.title.value = item?.title ?? "";
+  eventDateInput.value = item?.date ?? dateKey(selectedDate);
+  eventEndDateInput.value = item && item.endDate !== item.date ? item.endDate : "";
+  eventTimeField.hidden = task;
+  eventTimeInput.disabled = task;
+  eventTimeInput.required = !task;
+  eventTimeInput.value = item?.time ?? "";
+  eventTypeInput.value = item?.type ?? category ?? eventTypeInput.options[0].value;
+  eventForm.elements.memo.value = item?.memo ?? "";
+  formHeading.textContent = `${task ? "할 일" : "일정"} ${item ? "수정" : "추가"}`;
   formMessage.textContent = "";
+  eventDialog.showModal();
+  eventForm.elements.title.focus();
 }
 
 function closeEventDialog() {
   eventDialog.close();
 }
 
-function startEditingEvent(id) {
-  const target = events.find((event) => event.id === id);
-  if (!target) return;
-  editingEventId = id;
-  eventForm.elements.title.value = target.title;
-  eventDateInput.value = target.date;
-  eventEndDateInput.value = target.endDate === target.date ? "" : target.endDate;
-  eventTimeInput.value = target.time;
-  eventForm.elements.type.value = target.type;
-  eventForm.elements.memo.value = target.memo || "";
-  eventLinks.replaceChildren();
-  (target.links.length ? target.links : [""]).forEach(createLinkField);
-  formHeading.textContent = "일정 수정";
-  formMessage.textContent = "";
-  eventDialog.showModal();
-  document.querySelector("#event-title").focus();
-}
-
-function toggleEventComplete(id) {
-  const target = events.find((event) => event.id === id);
-  if (!target) return;
-  target.completed = !target.completed;
+function setCompletion(item, completed) {
+  item.completed = completed;
   saveEvents();
-  renderAll();
+  renderCalendar();
+  if (item.time) renderWeek();
 }
 
 function deleteEvent(id) {
   const target = events.find((event) => event.id === id);
-  if (!target || !window.confirm(`“${target.title}” 일정을 삭제할까요?`)) return;
+  if (!target || !window.confirm(`“${target.title}” 항목을 삭제할까요?`)) return;
   events = events.filter((event) => event.id !== id);
-  if (editingEventId === id) closeEventDialog();
+  detailDialog.close();
   saveEvents();
   renderAll();
 }
 
 document.querySelector("#add-link").addEventListener("click", () => createLinkField());
-document.querySelector("#create-event").addEventListener("click", () => {
-  resetForm();
-  eventDialog.showModal();
-  document.querySelector("#event-title").focus();
-});
+document.querySelector("#create-event").addEventListener("click", () => openItemForm());
 document.querySelector("#close-event-dialog").addEventListener("click", closeEventDialog);
 cancelEditButton.addEventListener("click", closeEventDialog);
-eventDialog.addEventListener("close", () => resetForm());
+document.querySelector("#close-detail-dialog").addEventListener("click", () => detailDialog.close());
 document.querySelector("#manage-categories").addEventListener("click", () => {
   renderCategoryFields();
   categoryDialog.showModal();
@@ -606,6 +618,7 @@ eventForm.addEventListener("submit", (event) => {
   const date = formData.get("date");
   const endDate = formData.get("endDate") || date;
   const time = formData.get("time") || "";
+  const task = eventTimeInput.disabled;
   const type = formData.get("type");
   const linkInputs = [...eventLinks.querySelectorAll("input")];
   const invalidLinkInput = linkInputs.find((input) => input.value.trim() && !isAllowedUrl(input.value.trim()));
@@ -613,7 +626,7 @@ eventForm.addEventListener("submit", (event) => {
   const memo = formData.get("memo").trim();
 
   if (!title) {
-    formMessage.textContent = "일정 제목을 입력해 주세요.";
+    formMessage.textContent = `${task ? "할 일" : "일정"} 제목을 입력해 주세요.`;
     document.querySelector("#event-title").focus();
     return;
   }
@@ -627,8 +640,13 @@ eventForm.addEventListener("submit", (event) => {
     eventEndDateInput.focus();
     return;
   }
+  if (!task && !isValidTime(time)) {
+    formMessage.textContent = "시작 시간을 입력해 주세요.";
+    eventTimeInput.focus();
+    return;
+  }
   if (!typeInfo[type]) {
-    formMessage.textContent = "일정 유형을 선택해 주세요.";
+    formMessage.textContent = "카테고리를 선택해 주세요.";
     return;
   }
   if (invalidLinkInput) {
@@ -691,5 +709,4 @@ window.addEventListener("storage", (event) => {
 });
 
 renderCategoryOptions();
-resetForm(selectedDate);
 renderAll();

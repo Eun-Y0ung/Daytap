@@ -6,9 +6,9 @@
     <meta name="description" content="주간 시간표에서 일정과 관련 링크를 관리하는 이어달력" />
     <title>이어달력</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23604d53'/%3E%3Cpath d='M18 26h28v22H18z' fill='%23ffdbda'/%3E%3Cpath d='M18 31h28M25 18v12M39 18v12' stroke='%23ffdbda' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='27' cy='39' r='3' fill='%23604d53'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="style.css?v=20261212-rose" />
-    <script src="calendar-data.js?v=20261212-rose" defer></script>
-    <script src="script.js?v=20261212-rose" defer></script>
+    <link rel="stylesheet" href="style.css?v=20261212-tasks" />
+    <script src="calendar-data.js?v=20261212-tasks" defer></script>
+    <script src="script.js?v=20261212-tasks" defer></script>
   </head>
   <body>
     <main class="app-shell" aria-label="이어달력">
@@ -30,21 +30,12 @@
             </div>
             <div id="calendar-grid" class="calendar-grid" role="group" aria-label="월간 달력"></div>
           </section>
-          <section class="category-card" aria-labelledby="categories-heading">
+          <section class="category-card" aria-labelledby="tasks-heading">
             <div class="sidebar-heading">
-              <h2 id="categories-heading">카테고리</h2>
+              <h2 id="tasks-heading">할 일</h2>
+              <p id="tasks-date" aria-live="polite"></p>
             </div>
             <ul id="category-list" class="category-list"></ul>
-          </section>
-          <section class="card day-card" aria-labelledby="selected-date-heading">
-            <div class="section-heading">
-              <div>
-                <p class="section-kicker">선택한 날짜</p>
-                <h2 id="selected-date-heading"></h2>
-              </div>
-              <span id="event-count" class="count-badge"></span>
-            </div>
-            <div id="day-events" class="event-list" aria-live="polite"></div>
           </section>
         </aside>
         <section class="weekly-card" aria-labelledby="weekly-heading">
@@ -69,7 +60,7 @@
           <section class="card form-card">
             <div class="section-heading">
               <div>
-                <h2 id="form-heading">일정 생성</h2>
+                <h2 id="form-heading">일정 추가</h2>
               </div>
               <button class="dialog-close" id="close-event-dialog" type="button" aria-label="닫기">×</button>
             </div>
@@ -89,9 +80,9 @@
                 </div>
               </div>
               <div class="field-row">
-                <div class="field">
-                  <label for="event-time">시간</label>
-                  <input id="event-time" name="time" type="time" />
+                <div id="event-time-field" class="field">
+                  <label for="event-time">시작 시간 <span aria-hidden="true">*</span></label>
+                  <input id="event-time" name="time" type="time" required />
                 </div>
                 <div class="field">
                   <label for="event-type">카테고리</label>
@@ -116,6 +107,16 @@
           </section>
       </dialog>
 
+      <dialog id="detail-dialog" class="form-dialog" aria-labelledby="detail-heading">
+        <section class="card form-card">
+          <div class="section-heading">
+            <h2 id="detail-heading">일정 상세</h2>
+            <button class="dialog-close" id="close-detail-dialog" type="button" aria-label="닫기">×</button>
+          </div>
+          <div id="detail-content"></div>
+        </section>
+      </dialog>
+
       <dialog id="category-dialog" class="form-dialog" aria-labelledby="category-heading">
         <section class="card form-card">
           <div class="section-heading">
@@ -133,7 +134,7 @@
         </section>
       </dialog>
 
-      <footer>일정은 이 브라우저에만 저장됩니다.</footer>
+      <footer>할 일과 일정은 이 브라우저에만 저장됩니다.</footer>
     </main>
   </body>
 </html>
