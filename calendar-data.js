@@ -2,10 +2,10 @@ const CalendarData = (() => {
   const STORAGE_KEY = "connected-calendar-events-v1";
   const CATEGORY_KEY = "connected-calendar-categories-v1";
   const defaultCategories = {
-    assignment: { label: "과제", color: "#3968db" },
-    appointment: { label: "약속", color: "#1783a7" },
-    personal: { label: "개인", color: "#745bc3" },
-    other: { label: "기타", color: "#5c779c" },
+    assignment: { label: "과제", color: "#db7f8e" },
+    appointment: { label: "약속", color: "#778384" },
+    personal: { label: "개인", color: "#a68491" },
+    other: { label: "기타", color: "#604d53" },
   };
 
   function dateKey(date) {
@@ -29,16 +29,6 @@ const CalendarData = (() => {
     const [fromYear, fromMonth, fromDay] = from.split("-").map(Number);
     const [toYear, toMonth, toDay] = to.split("-").map(Number);
     return (Date.UTC(toYear, toMonth - 1, toDay) - Date.UTC(fromYear, fromMonth - 1, fromDay)) / 86400000;
-  }
-
-  function currentWeekDates(today) {
-    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
-    return Array.from({ length: 7 }, (_, index) => {
-      const date = new Date(monday);
-      date.setDate(monday.getDate() + index);
-      return date;
-    });
   }
 
   function isAllowedUrl(value) {
@@ -101,6 +91,6 @@ const CalendarData = (() => {
       .sort((a, b) => a.time.localeCompare(b.time) || a.title.localeCompare(b.title, "ko"));
   }
 
-  return { STORAGE_KEY, CATEGORY_KEY, dateKey, parseDateKey, isValidDateKey, dayDifference, currentWeekDates,
+  return { STORAGE_KEY, CATEGORY_KEY, dateKey, parseDateKey, isValidDateKey, dayDifference,
     isAllowedUrl, loadCategories, loadEvents, eventsOnDate };
 })();

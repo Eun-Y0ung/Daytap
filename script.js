@@ -26,7 +26,6 @@ const formHeading = document.querySelector("#form-heading");
 const cancelEditButton = document.querySelector("#cancel-edit");
 const weeklyGrid = document.querySelector("#weekly-grid");
 const weeklyHeading = document.querySelector("#weekly-heading");
-const weekRange = document.querySelector("#week-range");
 
 const today = startOfDay(new Date());
 let viewedMonth = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -363,7 +362,6 @@ function renderWeek() {
   const weekNumber = Math.ceil((lastDate.getDate() +
     new Date(lastDate.getFullYear(), lastDate.getMonth(), 1).getDay()) / 7);
   weeklyHeading.textContent = `${lastDate.getMonth() + 1}월 ${weekNumber}주차`;
-  weekRange.textContent = `${firstDate.getMonth() + 1}.${firstDate.getDate()} – ${lastDate.getMonth() + 1}.${lastDate.getDate()}`;
 
   const weekEvents = weekDates.map((date) => getEventsForDate(date, false));
   const times = weekEvents.flat().filter((event) => event.time).map((event) => timeInMinutes(event.time));

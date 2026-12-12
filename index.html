@@ -5,27 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="주간 시간표에서 일정과 관련 링크를 관리하는 이어달력" />
     <title>이어달력</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232859cd'/%3E%3Cpath d='M18 26h28v22H18z' fill='%23fffefa'/%3E%3Cpath d='M18 31h28M25 18v12M39 18v12' stroke='%23fffefa' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='27' cy='39' r='3' fill='%232859cd'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="style.css?v=4ada513" />
-    <script src="calendar-data.js?v=4ada513" defer></script>
-    <script src="script.js?v=4ada513" defer></script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23604d53'/%3E%3Cpath d='M18 26h28v22H18z' fill='%23ffdbda'/%3E%3Cpath d='M18 31h28M25 18v12M39 18v12' stroke='%23ffdbda' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='27' cy='39' r='3' fill='%23604d53'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="style.css?v=20261212-rose" />
+    <script src="calendar-data.js?v=20261212-rose" defer></script>
+    <script src="script.js?v=20261212-rose" defer></script>
   </head>
   <body>
-    <main class="app-shell">
-      <header class="app-header">
-        <h1><span class="brand-mark" aria-hidden="true"></span>이어달력</h1>
-        <div class="header-actions">
-          <a class="widget-link" href="widget.html">주간 위젯</a>
-          <button class="primary-button header-create" id="create-event" type="button">
-            <img src="assets/plus.svg" alt="" />일정 생성
-          </button>
-        </div>
-      </header>
-
+    <main class="app-shell" aria-label="이어달력">
       <div class="workspace">
         <aside class="sidebar" aria-label="날짜 및 카테고리">
           <section class="calendar-card" aria-labelledby="current-month">
-            <h2 id="current-month" aria-live="polite"></h2>
+            <div class="sidebar-heading month-heading">
+              <h2 id="current-month" aria-live="polite"></h2>
+              <button class="quiet-button today-button" id="go-today" type="button">오늘</button>
+            </div>
             <div class="month-controls" aria-label="월 이동">
               <button class="icon-button" id="prev-month" type="button" aria-label="이전 달"><img src="assets/chevron-left.svg" alt="" /></button>
               <select id="month-select" aria-label="월"></select>
@@ -40,7 +33,6 @@
           <section class="category-card" aria-labelledby="categories-heading">
             <div class="sidebar-heading">
               <h2 id="categories-heading">카테고리</h2>
-              <button class="manage-button" id="manage-categories" type="button">관리</button>
             </div>
             <ul id="category-list" class="category-list"></ul>
           </section>
@@ -57,14 +49,14 @@
         </aside>
         <section class="weekly-card" aria-labelledby="weekly-heading">
           <div class="week-toolbar">
-            <div class="week-title">
-              <h2 id="weekly-heading" aria-live="polite">주간 일정</h2>
-              <p id="week-range" class="week-range"></p>
-            </div>
-            <div class="week-controls" aria-label="주 이동">
+            <div class="week-navigation" role="group" aria-label="주 이동">
               <button class="icon-button" id="prev-week" type="button" aria-label="이전 주"><img src="assets/chevron-left.svg" alt="" /></button>
-              <button class="today-button" id="go-today" type="button">오늘</button>
+              <h1 id="weekly-heading" aria-live="polite">주간 일정</h1>
               <button class="icon-button" id="next-week" type="button" aria-label="다음 주"><img src="assets/chevron-right.svg" alt="" /></button>
+            </div>
+            <div class="week-actions">
+              <button class="primary-button" id="create-event" type="button">일정 추가</button>
+              <button class="quiet-button" id="manage-categories" type="button" aria-haspopup="dialog" aria-controls="category-dialog">설정</button>
             </div>
           </div>
           <div class="week-scroll" tabindex="0" role="region" aria-label="주간 시간표">
