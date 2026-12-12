@@ -70,9 +70,9 @@ Google Calendar를 조사하면서 월간 보기와 주간 보기를 전환해 �
 
 ### Google 캘린더 연동
 
-설정의 `Google 캘린더 연동`에서 기본 Google 캘린더의 시간 지정 일정을 현재 보고 있는 주 단위로 가져올 수 있습니다. 가져온 일정은 선택한 카테고리에 저장되며, 같은 일정을 연달아 가져와도 중복 저장되지 않습니다. 연결은 Google 읽기 권한만 사용합니다.
+설정에는 `Google 캘린더 연동` 버튼이 있습니다. 운영 사이트의 웹 OAuth 클라이언트 ID를 연결하면 기본 Google 캘린더의 시간 지정 일정을 현재 보고 있는 주 단위로 가져올 수 있습니다. 가져오기는 Google 읽기 권한을 사용하며 기존 일정과 중복되는 항목은 건너뜁니다.
 
-연결하려면 [Google Calendar API를 활성화하고 웹 OAuth 클라이언트를 등록](https://developers.google.com/workspace/calendar/api/quickstart/js#authorize_credentials_for_a_web_application)한 뒤, 웹 앱의 출처를 승인된 JavaScript 원본에 추가합니다. 운영 사이트의 원본은 `https://eun-y0ung.github.io`입니다. OAuth 앱이 테스트 모드라면 연결할 Google 계정도 테스트 사용자로 등록해야 합니다. 설정 화면에는 공개 클라이언트 ID만 입력합니다.
+연결하려면 [Google Calendar API를 활성화하고 웹 OAuth 클라이언트를 등록](https://developers.google.com/workspace/calendar/api/quickstart/js#authorize_credentials_for_a_web_application)한 뒤, 운영 사이트의 원본 `https://eun-y0ung.github.io`를 승인된 JavaScript 원본에 추가합니다. OAuth 앱이 테스트 모드라면 연결할 Google 계정도 테스트 사용자로 등록해야 합니다. 현재 운영 사이트의 클라이언트 ID는 아직 등록되지 않았습니다.
 
 ## 사용 기술
 

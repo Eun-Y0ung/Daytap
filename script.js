@@ -20,7 +20,6 @@ const detailContent = document.querySelector("#detail-content");
 const settingsDialog = document.querySelector("#settings-dialog");
 const newCategoryForm = document.querySelector("#new-category-form");
 const newCategoryMessage = document.querySelector("#new-category-message");
-const googleCategory = document.querySelector("#google-category");
 const categoryForm = document.querySelector("#category-form");
 const categoryFields = document.querySelector("#category-fields");
 const categoryMessage = document.querySelector("#category-message");
@@ -54,11 +53,9 @@ function applyCategoryStyle(element, type) {
 }
 
 function renderCategoryOptions() {
-  [eventTypeInput, googleCategory].forEach((select) => {
-    const selected = select.value;
-    select.replaceChildren(...Object.entries(typeInfo).map(([key, info]) => new Option(info.label, key)));
-    if (Object.hasOwn(typeInfo, selected)) select.value = selected;
-  });
+  const selected = eventTypeInput.value;
+  eventTypeInput.replaceChildren(...Object.entries(typeInfo).map(([key, info]) => new Option(info.label, key)));
+  if (Object.hasOwn(typeInfo, selected)) eventTypeInput.value = selected;
 }
 
 function renderCategoryFields() {
@@ -769,4 +766,8 @@ window.addEventListener("storage", (event) => {
 
 renderCategoryOptions();
 renderAll();
-GoogleCalendar.init({ selectedWeekDates, importGoogleEvents });
+GoogleCalendar.init({
+  selectedWeekDates,
+  importGoogleEvents,
+  getImportCategory: () => Object.keys(typeInfo)[0],
+});
