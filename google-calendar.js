@@ -1,5 +1,5 @@
 const GoogleCalendar = (() => {
-  const clientKey = "connected-calendar-google-client-id";
+  const clientId = "59373068501-onpbg37kgmg9bt71lfm5dv7v6hppgc74.apps.googleusercontent.com";
   const scope = "https://www.googleapis.com/auth/calendar.events.readonly";
   let library;
 
@@ -28,7 +28,7 @@ const GoogleCalendar = (() => {
     return library;
   }
 
-  function requestToken(oauth, clientId) {
+  function requestToken(oauth) {
     return new Promise((resolve, reject) => {
       const client = oauth.initTokenClient({
         client_id: clientId,
@@ -77,7 +77,7 @@ const GoogleCalendar = (() => {
     return events;
   }
 
-  function toCalendarItems(rows, start, end, type) {
+  function toCalendarItems(rows, start, end) {
     const items = [];
     let untimed = 0;
     for (const row of rows) {
@@ -96,7 +96,6 @@ const GoogleCalendar = (() => {
         date: key,
         endDate: key,
         time,
-        type,
         links: CalendarData.isAllowedUrl(row.htmlLink) ? [row.htmlLink] : [],
         memo: "",
         completed: false,
@@ -105,19 +104,11 @@ const GoogleCalendar = (() => {
     return { items, untimed };
   }
 
-  function init({ selectedWeekDates, importGoogleEvents, getImportCategory }) {
+  function init({ selectedWeekDates, importGoogleEvents }) {
     const importButton = document.querySelector("#import-google");
     const message = document.querySelector("#google-calendar-message");
-    let clientId;
     let oauth;
     let token;
-
-    try {
-      clientId = localStorage.getItem(clientKey);
-    } catch {
-      return;
-    }
-    if (!/^[a-z0-9-]+\.apps\.googleusercontent\.com$/i.test(clientId || "")) return;
 
     async function prepareLogin() {
       importButton.disabled = true;
@@ -147,15 +138,14 @@ const GoogleCalendar = (() => {
       const start = week[0];
       const end = new Date(week[6]);
       end.setDate(end.getDate() + 1);
-      const categoryKey = getImportCategory();
       importButton.disabled = true;
       message.textContent = "Google 캘린더에서 일정을 가져오는 중입니다.";
       try {
         if (!token || token.expiresAt <= Date.now() + 1000) {
-          token = await requestToken(oauth, clientId);
+          token = await requestToken(oauth);
         }
         const rows = await listEvents(token.value, start, end);
-        const { items, untimed } = toCalendarItems(rows, start, end, categoryKey);
+        const { items, untimed } = toCalendarItems(rows, start, end);
         const added = importGoogleEvents(items);
         const notes = ["일정 " + added + "개를 가져왔습니다."];
         if (items.length > added) notes.push("이미 가져온 일정 " + (items.length - added) + "개를 건너뛰었습니다.");

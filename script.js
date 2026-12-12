@@ -60,29 +60,31 @@ function renderCategoryOptions() {
 
 function renderCategoryFields() {
   categoryFields.replaceChildren();
-  Object.entries(typeInfo).forEach(([key, info]) => {
-    const row = document.createElement("div");
-    row.className = "category-row";
-    const label = document.createElement("label");
-    label.textContent = "카테고리명";
-    const name = document.createElement("input");
-    name.type = "text";
-    name.maxLength = 20;
-    name.required = true;
-    name.value = info.label;
-    name.dataset.category = key;
-    const colorLabel = document.createElement("label");
-    colorLabel.textContent = "색상";
-    const color = document.createElement("input");
-    color.type = "color";
-    color.value = info.color;
-    color.dataset.categoryColor = key;
-    label.append(name);
-    colorLabel.append(color);
-    row.append(colorLabel, label);
-    categoryFields.append(row);
-  });
+  Object.entries(typeInfo).forEach(([key, info]) => appendCategoryField(key, info));
   categoryMessage.textContent = "";
+}
+
+function appendCategoryField(key, info) {
+  const row = document.createElement("div");
+  row.className = "category-row";
+  const label = document.createElement("label");
+  label.textContent = "카테고리명";
+  const name = document.createElement("input");
+  name.type = "text";
+  name.maxLength = 20;
+  name.required = true;
+  name.value = info.label;
+  name.dataset.category = key;
+  const colorLabel = document.createElement("label");
+  colorLabel.textContent = "색상";
+  const color = document.createElement("input");
+  color.type = "color";
+  color.value = info.color;
+  color.dataset.categoryColor = key;
+  label.append(name);
+  colorLabel.append(color);
+  row.append(colorLabel, label);
+  categoryFields.append(row);
 }
 
 function saveCategories(next) {
@@ -624,8 +626,9 @@ newCategoryForm.addEventListener("submit", (event) => {
     return;
   }
   const key = `category-${window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
-  saveCategories({ ...typeInfo, [key]: { label, color: newCategoryForm.elements.color.value } });
-  renderCategoryFields();
+  const category = { label, color: newCategoryForm.elements.color.value };
+  saveCategories({ ...typeInfo, [key]: category });
+  appendCategoryField(key, category);
   newCategoryForm.reset();
   newCategoryMessage.textContent = `‘${label}’ 카테고리를 추가했습니다.`;
 });
@@ -655,16 +658,29 @@ categoryForm.addEventListener("submit", (event) => {
 function importGoogleEvents(incoming) {
   const ids = new Set(events.map((item) => item.id));
   const additions = incoming.filter((item) => {
-    if (!Object.hasOwn(typeInfo, item.type) || ids.has(item.id)) return false;
+    if (ids.has(item.id)) return false;
     ids.add(item.id);
     return true;
   });
   if (!additions.length) return 0;
-  const next = [...events, ...additions];
+  const type = googleImportCategory();
+  const next = [...events, ...additions.map((item) => ({ ...item, type }))];
   localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   events = next;
   renderAll();
   return additions.length;
+}
+
+function googleImportCategory() {
+  const key = "category-google-calendar";
+  const label = "Google 캘린더";
+  if (Object.hasOwn(typeInfo, key)) return key;
+  const existing = Object.keys(typeInfo).find((type) => typeInfo[type].label.toLocaleLowerCase("ko") === label.toLocaleLowerCase("ko"));
+  if (existing) return existing;
+  const category = { label, color: "#778384" };
+  saveCategories({ ...typeInfo, [key]: category });
+  appendCategoryField(key, category);
+  return key;
 }
 
 eventForm.addEventListener("submit", (event) => {
@@ -766,8 +782,4 @@ window.addEventListener("storage", (event) => {
 
 renderCategoryOptions();
 renderAll();
-GoogleCalendar.init({
-  selectedWeekDates,
-  importGoogleEvents,
-  getImportCategory: () => Object.keys(typeInfo)[0],
-});
+GoogleCalendar.init({ selectedWeekDates, importGoogleEvents });
