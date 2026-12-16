@@ -101,6 +101,51 @@ const CalendarData = (() => {
       .sort((a, b) => a.time.localeCompare(b.time) || a.title.localeCompare(b.title, "ko"));
   }
 
-  return { STORAGE_KEY, CATEGORY_KEY, dateKey, parseDateKey, isValidDateKey, isValidTime, dayDifference,
+  const ROUTINE_KEY = "daytab-routines-v1";
+  function loadRoutines(categories) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(ROUTINE_KEY) || "[]");
+      return saved.filter(series => typeof series?.id === "string" && series.records &&
+        Array.isArray(series.rules) && series.rules.every(rule =>
+          isValidDateKey(rule.date) && (!rule.endDate || isValidDateKey(rule.endDate)) &&
+          Array.isArray(rule.days) && Object.hasOwn(categories, rule.type)));
+    } catch (error) {
+      console.warn("루틴을 불러오지 못했습니다.", error);
+      return [];
+    }
+  }
+
+  function ruleOn(series, key) {
+    return series.rules.find(rule => rule.date <= key && (!rule.endDate || key <= rule.endDate));
+  }
+
+  function routineOn(series, key, categories) {
+    const record = series.records[key];
+    if (record?.skipped) return null;
+    const rule = ruleOn(series, key);
+    if (!record?.completed && !rule?.days.includes(parseDateKey(key).getDay())) return null;
+    const fields = record?.completed || { ...rule, ...record?.override };
+    const time = record?.completed ? fields.time : rule.time && fields.time;
+    const item = normalizeEvent({ ...fields, id: `routine:${series.id}:${key}`,
+      date: key, endDate: key, time, completed: Boolean(record?.completed) }, categories);
+    return item && { ...item, routineId: series.id };
+  }
+
+  // Completed occurrences retain their original fields even when their rule changes.
+  function replaceFutureRules(series, from, replacement) {
+    const previous = parseDateKey(from);
+    previous.setDate(previous.getDate() - 1);
+    series.rules = series.rules.filter(rule => rule.date < from);
+    const last = series.rules.at(-1);
+    if (last && (!last.endDate || last.endDate >= from)) last.endDate = dateKey(previous);
+    if (replacement) series.rules.push(replacement);
+    for (const key of Object.keys(series.records)) {
+      if (key < from || series.records[key].completed) continue;
+      if (!replacement || key === from) delete series.records[key];
+    }
+  }
+
+  return { ROUTINE_KEY, loadRoutines, ruleOn, routineOn, replaceFutureRules,
+    STORAGE_KEY, CATEGORY_KEY, dateKey, parseDateKey, isValidDateKey, isValidTime, dayDifference,
     isAllowedUrl, loadCategories, loadEvents, eventsOnDate };
 })();

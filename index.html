@@ -6,10 +6,12 @@
     <meta name="description" content="주간 시간표에서 일정과 관련 링크를 관리하는 데이탭" />
     <title>데이탭</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23604d53'/%3E%3Cpath d='M18 26h28v22H18z' fill='%23ffdbda'/%3E%3Cpath d='M18 31h28M25 18v12M39 18v12' stroke='%23ffdbda' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='27' cy='39' r='3' fill='%23604d53'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="style.css?v=20261213-google-button" />
-    <script src="calendar-data.js?v=20261212-settings" defer></script>
-    <script src="google-calendar.js?v=20261213-google-connect" defer></script>
-    <script src="script.js?v=20261213-google-connect" defer></script>
+    <link rel="stylesheet" href="style.css?v=20261216-sync" />
+    <script src="calendar-data.js?v=20261216-sync" defer></script>
+    <script src="rrule.min.js" defer></script>
+    <script src="google-events.js" defer></script>
+    <script src="google-calendar.js?v=20261216-sync" defer></script>
+    <script src="script.js?v=20261216-sync" defer></script>
   </head>
   <body>
     <main class="app-shell" aria-label="데이탭">
@@ -36,6 +38,7 @@
               <h2 id="tasks-heading">할 일</h2>
               <p id="tasks-date" aria-live="polite"></p>
             </div>
+            <button type="button" id="carry-open" aria-haspopup="dialog" hidden></button>
             <ul id="category-list" class="category-list"></ul>
           </section>
         </aside>
@@ -57,6 +60,21 @@
         </section>
       </div>
 
+      <dialog id="carry-dialog" class="form-dialog" aria-labelledby="carry-heading">
+        <section class="card form-card">
+          <div class="section-heading">
+            <h2 id="carry-heading">미완료 할 일 이월</h2>
+            <button class="dialog-close" id="carry-close" type="button" aria-label="닫기">×</button>
+          </div>
+          <form id="carry-form">
+            <p id="carry-description"></p>
+            <label><input type="checkbox" id="carry-all" /> 전체 선택</label>
+            <div id="carry-list"></div>
+            <button class="primary-button" id="carry-submit" type="submit" disabled>오늘로 이월</button>
+          </form>
+        </section>
+      </dialog>
+
       <dialog id="event-dialog" class="form-dialog" aria-labelledby="form-heading">
           <section class="card form-card">
             <div class="section-heading">
@@ -66,10 +84,23 @@
               <button class="dialog-close" id="close-event-dialog" type="button" aria-label="닫기">×</button>
             </div>
             <form id="event-form" novalidate>
+              <p id="item-context" hidden></p>
+              <fieldset id="routine-kind" hidden disabled>
+                <legend>등록 유형</legend>
+                <div>
+                  <label><input type="radio" name="routineKind" value="task" checked />할 일</label>
+                  <label><input type="radio" name="routineKind" value="event" />일정</label>
+                </div>
+              </fieldset>
               <div class="field full-field">
-                <label for="event-title">제목 <span aria-hidden="true">*</span></label>
+                <label for="event-title"><span id="event-title-label">제목</span> <span aria-hidden="true">*</span></label>
                 <input id="event-title" name="title" type="text" maxlength="60" required />
               </div>
+              <fieldset id="repeat-options" hidden>
+                <legend>반복 요일 *</legend>
+                <label><input type="checkbox" id="repeat-daily" /> 매일</label>
+                <div id="repeat-days"></div>
+              </fieldset>
               <div class="field-row">
                 <div class="field">
                   <label for="event-date">시작 날짜 <span aria-hidden="true">*</span></label>
@@ -92,6 +123,7 @@
               </div>
               <div class="field full-field">
                 <label>관련 링크 <span class="optional">선택 · 여러 개 가능</span></label>
+                <div id="detail-links" class="detail-only"></div>
                 <div id="event-links" class="link-fields"></div>
                 <button class="add-link-button" id="add-link" type="button">+ 링크 추가</button>
               </div>
@@ -100,22 +132,19 @@
                 <textarea id="event-memo" name="memo" rows="3" maxlength="200"></textarea>
               </div>
               <p id="form-message" class="form-message" role="alert"></p>
+              <div class="event-actions detail-only">
+                <button class="complete-button" type="button"><img alt="" /><span></span></button>
+                <button class="edit-button" type="button">수정</button>
+                <button class="delete-button" type="button">삭제</button>
+                <button type="button" id="manage-routine">루틴 관리</button>
+              </div>
               <div class="form-actions">
                 <button class="primary-button" id="submit-button" type="submit">저장</button>
                 <button class="secondary-button" id="cancel-edit" type="button">취소</button>
               </div>
+              <button type="button" id="end-routine" hidden>이날부터 루틴 종료</button>
             </form>
           </section>
-      </dialog>
-
-      <dialog id="detail-dialog" class="form-dialog" aria-labelledby="detail-heading">
-        <section class="card form-card">
-          <div class="section-heading">
-            <h2 id="detail-heading">일정 상세</h2>
-            <button class="dialog-close" id="close-detail-dialog" type="button" aria-label="닫기">×</button>
-          </div>
-          <div id="detail-content"></div>
-        </section>
       </dialog>
 
       <dialog id="settings-dialog" class="settings-drawer" aria-labelledby="settings-heading">
@@ -144,9 +173,19 @@
             <p id="category-message" class="settings-message" role="status"></p>
           </form>
         </details>
+        <section class="settings-section settings-integration" aria-label="루틴">
+          <button class="primary-button" id="register-routine" type="button">루틴 등록</button>
+          <div id="routine-list"></div>
+        </section>
         <section class="settings-section settings-integration" aria-label="Google 캘린더">
           <button class="primary-button" id="import-google" type="button" aria-describedby="google-calendar-message" disabled>Google 캘린더 연동</button>
-          <p id="google-calendar-message" class="settings-message" role="status">Google 계정 연결을 준비 중입니다.</p>
+          <div id="google-picker" hidden>
+            <fieldset id="google-choices" aria-label="동기화할 Google 캘린더"></fieldset>
+            <button id="apply-google" class="primary-button" type="button">선택한 캘린더 동기화</button>
+          </div>
+          <button id="refresh-google" class="secondary-button" type="button" hidden>새로고침</button>
+          <p id="google-last" class="settings-message"></p>
+          <p id="google-calendar-message" class="settings-message" role="status"></p>
         </section>
       </dialog>
 
